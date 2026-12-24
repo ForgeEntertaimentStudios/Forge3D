@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Forge 3D — Prototipo UI Mobile-First</title>
+<style>
+  :root {
+    --bg-root: #0f1115;
+    --bg-surface: #171a21;
+    --bg-elevated: #202530;
+    --border: #2b3240;
+    --text: #f2f4f8;
+    --muted: #8b95a7;
+    --accent: #ff7a2f;
+    --accent-soft: rgba(255, 122, 47, 0.16);
+    --x: #ff5a5f;
+    --y: #52d273;
+    --z: #4d9eff;
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; height: 100%; width: 100%;
+    background: var(--bg-root); color: var(--text);
+    font-family: system-ui, -apple-system, Roboto, sans-serif;
+    overflow: hidden; user-select: none;
+  }
+  .app {
+    display: flex; flex-direction: column;
+    height: 100vh; width: 100vw; position: relative;
+  }
+  /* Top Bar */
+  .topbar {
+    height: 52px; flex: 0 0 52px;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 6px; padding: 0 8px;
+    background: var(--bg-surface);
+    border-bottom: 1px solid var(--border);
+    z-index: 30;
+  }
+  .group { display: flex; align-items: center; gap: 4px; }
+  button {
+    border: 1px solid transparent; background: transparent; color: var(--text);
+    border-radius: var(--radius-sm); cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+    font: inherit; font-size: 12px; font-weight: 600;
+    transition: background .15s, border-color .15s, color .15s;
+  }
+  .icon-btn { min-width: 40px; height: 40px; padding: 0 8px; color: var(--text); }
+  .icon-btn:hover, .icon-btn.active { background: var(--bg-elevated); border-color: var(--border); }
+  .icon-btn.accent { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+  .modes {
+    display: flex; background: var(--bg-root);
+    padding: 3px; border-radius: 10px; border: 1px solid var(--border);
+    gap: 2px; overflow-x: auto; max-width: 52vw;
+  }
+  .mode-btn {
+    padding: 6px 10px; font-size: 11px; color: var(--muted); white-space: nowrap;
+    border-radius: 7px; height: 32px;
+  }
+  .mode-btn.active { background: var(--accent); color: #111; }
+
+  /* Viewport */
+  .stage {
+    position: relative; flex: 1 1 auto; min-height: 0;
+    background:
+      radial-gradient(circle at 50% 42%, #1d2433 0%, #10131a 58%, #0b0d11 100%);
+    overflow: hidden;
+  }
+  .grid-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0.48; }
+  .rig-wrap {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    pointer-events: none;
+  }
+  .rig {
+    width: 190px; height: 220px; position: relative;
+    transition: transform .12s linear;
+  }
+  .rig-badge {
+    position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%);
+    background: rgba(23,26,33,.82); border: 1px solid var(--border);
+    color: var(--muted); font-size: 11px; padding: 4px 10px; border-radius: 999px;
+    backdrop-filter: blur(8px); white-space: nowrap;
+  }
+  /* Floating Left Gizmos */
+  .gizmos {
+    position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+    display: flex; flex-direction: column; gap: 6px;
+    background: rgba(23,26,33,.86); padding: 6px;
+    border: 1px solid var(--border); border-radius: var(--radius);
+    backdrop-filter: blur(10px); z-index: 15;
+  }
+  .gizmo-btn {
+    width: 44px; height: 44px; flex-direction: column; gap: 2px;
+    font-size: 9px; color: var(--muted); border-radius: 9px;
+    background: transparent;
+  }
+  .gizmo-btn.active {
+    background: var(--accent-soft); border-color: var(--accent); color: var(--accent);
+  }
+  /* Top Right View Controls */
+  .view-controls {
+    position: absolute; right: 10px; top: 10px;
+    display: flex; flex-direction: column; align-items: flex-end; gap: 6px;
+    z-index: 15;
+  }
+  .axes-pill {
+    width: 64px; height: 64px; border-radius: 50%;
+    background: rgba(23,26,33,.82); border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    backdrop-filter: blur(8px);
+  }
+  .view-row { display: flex; gap: 4px; }
+  .chip {
+    background: rgba(23,26,33,.86); border: 1px solid var(--border);
+    color: var(--muted); font-size: 10px; padding: 6px 9px; border-radius: 999px;
+  }
+  .chip.active { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+
+  /* Advanced Banner */
+  .adv-bar {
+    display: none; position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+    background: rgba(23,26,33,.92); border: 1px solid var(--border);
+    padding: 4px 8px; border-radius: 999px; gap: 6px; z-index: 20;
+    font-size: 10px; color: var(--muted);
+  }
+  .adv-bar.open { display: flex; }
+
+  /* Right Drawer */
+  .drawer {
+    position: absolute; top: 52px; right: 0; bottom: 0;
+    width: min(82vw, 290px);
+    background: var(--bg-surface);
+    border-left: 1px solid var(--border);
+    transform: translateX(100%);
+    transition: transform .22s ease;
+    z-index: 25; display: flex; flex-direction: column;
+    box-shadow: -12px 0 32px rgba(0,0,0,.4);
+  }
+  .drawer.open { transform: translateX(0); }
+  .drawer-tabs {
+    display: flex; border-bottom: 1px solid var(--border); padding: 6px; gap: 6px;
+  }
+  .tab-btn {
+    flex: 1; height: 36px; font-size: 12px; color: var(--muted);
+    background: var(--bg-root); border: 1px solid var(--border);
+  }
+  .tab-btn.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+  .drawer-body { flex: 1; overflow-y: auto; padding: 10px; }
+  .tree-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px; margin-bottom: 6px; border-radius: 9px;
+    background: var(--bg-elevated); border: 1px solid transparent; font-size: 13px;
+    cursor: pointer;
+  }
+  .tree-item.indent { margin-left: 18px; }
+  .tree-item.active { border-color: var(--accent); background: var(--accent-soft); }
+  .tree-sub { font-size: 10px; color: var(--muted); }
+  .prop-card {
+    background: var(--bg-elevated); border: 1px solid var(--border);
+    border-radius: 10px; padding: 10px; margin-bottom: 10px;
+  }
+  .prop-title { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 8px; }
+  .slider-row { margin-bottom: 8px; }
+  .slider-head { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+
+  /* Timeline */
+  .timeline {
+    background: var(--bg-surface); border-top: 1px solid var(--border);
+    z-index: 22; flex: 0 0 auto; display: flex; flex-direction: column;
+  }
+  .tl-bar {
+    height: 54px; display: flex; align-items: center; justify-content: space-between;
+    padding: 0 10px; gap: 8px;
+  }
+  .tl-left, .tl-right { display: flex; align-items: center; gap: 6px; }
+  .play-btn {
+    width: 42px; height: 42px; border-radius: 50%;
+    background: var(--accent); color: #111; font-size: 14px; font-weight: 800;
+  }
+  .kf-btn {
+    height: 40px; padding: 0 12px; background: var(--accent-soft);
+    border: 1px solid var(--accent); color: var(--accent);
+  }
+  .frame-readout { font-size: 12px; color: var(--muted); min-width: 66px; }
+  .frame-readout strong { color: var(--text); font-size: 13px; }
+  .tl-expand {
+    display: none; border-top: 1px solid var(--border);
+    padding: 8px 10px 12px; background: #13161c;
+  }
+  .timeline.expanded .tl-expand { display: block; }
+  .tl-subtabs {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 8px; gap: 6px;
+  }
+  .interp-group { display: flex; gap: 4px; }
+  .tracks {
+    position: relative; background: var(--bg-root); border: 1px solid var(--border);
+    border-radius: 10px; padding: 8px; overflow: hidden;
+  }
+  .track-row {
+    display: flex; align-items: center; height: 32px; gap: 8px;
+    border-bottom: 1px solid #1d222c; font-size: 11px; color: var(--muted);
+  }
+  .track-row:last-child { border-bottom: none; }
+  .track-label { width: 78px; flex: 0 0 78px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .track-lane { position: relative; flex: 1; height: 100%; }
+  .kf-dot {
+    position: absolute; top: 50%; width: 10px; height: 10px;
+    background: var(--accent); transform: translate(-50%, -50%) rotate(45deg);
+    border-radius: 2px; box-shadow: 0 0 0 2px #111;
+  }
+  .playhead {
+    position: absolute; top: 0; bottom: 0; width: 2px; background: var(--accent);
+    pointer-events: none;
+  }
+  .curve-box {
+    display: none; background: var(--bg-root); border: 1px solid var(--border);
+    border-radius: 10px; padding: 8px; height: 114px;
+  }
+  .curve-box.show { display: block; }
+  .tracks.hide { display: none; }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(0,0,0,.6);
+    display: none; align-items: center; justify-content: center;
+    padding: 16px; z-index: 40;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    width: 100%; max-width: 360px; background: var(--bg-surface);
+    border: 1px solid var(--border); border-radius: 14px; padding: 14px;
+  }
+  .modal h3 { margin: 0 0 10px; font-size: 15px; }
+  .menu-item {
+    width: 100%; justify-content: space-between; padding: 11px 12px;
+    background: var(--bg-elevated); border: 1px solid var(--border);
+    margin-bottom: 8px; border-radius: 10px; font-size: 13px;
+  }
+  .pill-soon {
+    font-size: 10px; color: var(--muted); background: var(--bg-root);
+    padding: 3px 7px; border-radius: 999px; border: 1px solid var(--border);
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="group">
+      <button class="icon-btn" id="menuBtn" title="Menú">☰</button>
+      <button class="icon-btn" title="Deshacer">↶</button>
+      <button class="icon-btn" title="Rehacer">↷</button>
+    </div>
+    <div class="modes" id="modes">
+      <button class="mode-btn" data-mode="Objeto">Objeto</button>
+      <button class="mode-btn active" data-mode="Pose">Pose</button>
+      <button class="mode-btn" data-mode="Cámara">Cámara</button>
+      <button class="mode-btn" data-mode="Render">Render</button>
+    </div>
+    <div class="group">
+      <button class="icon-btn" id="drawerBtn" title="Escena y Propiedades">◫</button>
+      <button class="icon-btn" id="advBtn" title="Modo avanzado">⚙</button>
+    </div>
+  </header>
+
+  <!-- 3D Viewport -->
+  <main class="stage">
+    <div class="adv-bar" id="advBar">
+      <span>Modo avanzado:</span>
+      <span style="color:var(--text)">2D</span>·
+      <span style="color:var(--text)">Script</span>·
+      <span style="color:var(--text)">Debugger</span>·
+      <span style="color:var(--text)">Project Settings</span>
+    </div>
+
+    <svg class="grid-svg" viewBox="0 0 400 400" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <pattern id="g" width="40" height="40" patternUnits="userSpaceOnUse">
+          <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#2a3242" stroke-width="1"/>
+        </pattern>
+      </defs>
+      <rect width="400" height="400" fill="url(#g)" transform="perspective(220px) rotateX(55deg) scale(1.6) translate(-60,-20)"/>
+      <line x1="0" y1="260" x2="400" y2="260" stroke="#ff5a5f" stroke-opacity="0.4" stroke-width="1.5"/>
+      <line x1="200" y1="120" x2="200" y2="400" stroke="#4d9eff" stroke-opacity="0.4" stroke-width="1.5"/>
+    </svg>
+
+    <div class="rig-wrap">
+      <div class="rig" id="rig">
+        <svg viewBox="0 0 180 210" width="190" height="220">
+          <!-- Stylized articulated dummy -->
+          <circle cx="90" cy="36" r="18" fill="#2c3547" stroke="#ff7a2f" stroke-width="2.5"/>
+          <line x1="90" y1="54" x2="90" y2="112" stroke="#dce3ef" stroke-width="8" stroke-linecap="round"/>
+          <line x1="90" y1="68" x2="48" y2="96" stroke="#dce3ef" stroke-width="6" stroke-linecap="round"/>
+          <line x1="90" y1="68" x2="132" y2="92" stroke="#dce3ef" stroke-width="6" stroke-linecap="round"/>
+          <line x1="90" y1="112" x2="66" y2="178" stroke="#dce3ef" stroke-width="7" stroke-linecap="round"/>
+          <line x1="90" y1="112" x2="116" y2="176" stroke="#dce3ef" stroke-width="7" stroke-linecap="round"/>
+          <!-- Active Bone Highlight -->
+          <circle cx="90" cy="68" r="6" fill="#ff7a2f"/>
+          <circle cx="132" cy="92" r="5" fill="#52d273"/>
+          <!-- Axis gizmo on selected bone -->
+          <line x1="90" y1="68" x2="128" y2="68" stroke="#ff5a5f" stroke-width="2.5"/>
+          <line x1="90" y1="68" x2="90" y2="30" stroke="#52d273" stroke-width="2.5"/>
+          <line x1="90" y1="68" x2="68" y2="84" stroke="#4d9eff" stroke-width="2.5"/>
+        </svg>
+      </div>
+      <div class="rig-badge" id="statusBadge">Modo: Pose · Gizmo: Rotar · Renderer: Godot Mobile</div>
+    </div>
+
+    <!-- Left Floating Gizmo Bar -->
+    <div class="gizmos" id="gizmos">
+      <button class="gizmo-btn" data-tool="Mover">✥<span>Mover</span></button>
+      <button class="gizmo-btn active" data-tool="Rotar">⟳<span>Rotar</span></button>
+      <button class="gizmo-btn" data-tool="Escalar">⤢<span>Escalar</span></button>
+      <button class="gizmo-btn" id="spaceBtn">⌖<span id="spaceLabel">Local</span></button>
+      <button class="gizmo-btn" id="snapBtn">🧲<span>Snap</span></button>
+    </div>
+
+    <!-- Top Right View Controls -->
+    <div class="view-controls">
+      <div class="axes-pill">
+        <svg viewBox="0 0 60 60" width="52" height="52">
+          <line x1="30" y1="30" x2="50" y2="30" stroke="#ff5a5f" stroke-width="2.5"/>
+          <circle cx="52" cy="30" r="6" fill="#ff5a5f"/><text x="52" y="33" font-size="8" text-anchor="middle" fill="#111" font-weight="bold">X</text>
+          <line x1="30" y1="30" x2="30" y2="12" stroke="#52d273" stroke-width="2.5"/>
+          <circle cx="30" cy="10" r="6" fill="#52d273"/><text x="30" y="13" font-size="8" text-anchor="middle" fill="#111" font-weight="bold">Y</text>
+          <line x1="30" y1="30" x2="15" y2="44" stroke="#4d9eff" stroke-width="2.5"/>
+          <circle cx="13" cy="46" r="6" fill="#4d9eff"/><text x="13" y="49" font-size="8" text-anchor="middle" fill="#111" font-weight="bold">Z</text>
+        </svg>
+      </div>
+      <div class="view-row">
+        <button class="chip active" id="projBtn">Persp</button>
+        <button class="chip" id="shadeBtn">Material</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- Right Slide-Out Drawer -->
+  <aside class="drawer" id="drawer">
+    <div class="drawer-tabs">
+      <button class="tab-btn active" data-tab="scene">Escena</button>
+      <button class="tab-btn" data-tab="props">Propiedades</button>
+    </div>
+    <div class="drawer-body" id="tabScene">
+      <div class="tree-item active"><span>Hero_Rig.glb</span><span class="tree-sub">👁</span></div>
+      <div class="tree-item indent active"><span>Skeleton3D</span><span class="tree-sub">Huesos</span></div>
+      <div class="tree-item indent"><span>Spine_02</span><span class="tree-sub">Bone</span></div>
+      <div class="tree-item"><span>Cam_Principal</span><span class="tree-sub">35mm</span></div>
+      <div class="tree-item"><span>KeyLight_Sun</span><span class="tree-sub">Luz</span></div>
+    </div>
+    <div class="drawer-body" id="tabProps" style="display:none">
+      <div class="prop-card">
+        <div class="prop-title">Transform (Spine_02)</div>
+        <div class="slider-row">
+          <div class="slider-head"><span>Rotación Y</span><span id="valY">0°</span></div>
+          <input type="range" id="rotY" min="-45" max="45" value="0" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span>Escala</span><span id="valS">1.00</span></div>
+          <input type="range" id="scaleR" min="70" max="130" value="100" />
+        </div>
+      </div>
+      <div class="prop-card">
+        <div class="prop-title">Animation</div>
+        <div style="font-size:12px; color:var(--muted)">Clip: <strong style="color:var(--text)">Walk_Cycle</strong> · 30 fps</div>
+      </div>
+      <div class="prop-card">
+        <div class="prop-title">Material</div>
+        <div class="slider-row">
+          <div class="slider-head"><span>Roughness</span><span id="valRough">0.45</span></div>
+          <input type="range" min="0" max="100" value="45" oninput="document.getElementById('valRough').textContent=(this.value/100).toFixed(2)" />
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Collapsible Bottom Timeline -->
+  <section class="timeline" id="timeline">
+    <div class="tl-bar">
+      <div class="tl-left">
+        <button class="play-btn" id="playBtn">▶</button>
+        <div class="frame-readout"><strong id="frameNum">12</strong> / 60</div>
+      </div>
+      <div class="tl-right">
+        <button class="kf-btn" id="addKfBtn">+ Keyframe</button>
+        <button class="icon-btn" id="expandBtn" title="Expandir Timeline">⌃</button>
+      </div>
+    </div>
+    <div class="tl-expand">
+      <div class="tl-subtabs">
+        <div class="group">
+          <button class="chip active" id="dopeTab">Dope Sheet</button>
+          <button class="chip" id="curveTab">Curvas</button>
+        </div>
+        <div class="interp-group">
+          <button class="chip">Lineal</button>
+          <button class="chip active">Suave</button>
+          <button class="chip">Step</button>
+        </div>
+      </div>
+      <div class="tracks" id="tracksBox">
+        <div class="track-row"><div class="track-label">Root</div><div class="track-lane"><span class="kf-dot" style="left:5%"></span><span class="kf-dot" style="left:55%"></span><span class="kf-dot" style="left:92%"></span></div></div>
+        <div class="track-row"><div class="track-label">Spine_02</div><div class="track-lane"><span class="kf-dot" style="left:15%"></span><span class="kf-dot" style="left:38%"></span><span class="kf-dot" style="left:75%"></span></div></div>
+        <div class="track-row"><div class="track-label">Arm_R</div><div class="track-lane"><span class="kf-dot" style="left:22%"></span><span class="kf-dot" style="left:60%"></span></div></div>
+        <div class="playhead" id="playhead" style="left: calc(86px + 20% * 0.72);"></div>
+      </div>
+      <div class="curve-box" id="curveBox">
+        <svg viewBox="0 0 320 96" width="100%" height="100%">
+          <path d="M 10 80 C 90 10, 140 85, 220 22 S 280 70, 310 28" fill="none" stroke="#ff7a2f" stroke-width="2.5"/>
+          <circle cx="10" cy="80" r="4" fill="#ff7a2f"/>
+          <circle cx="150" cy="52" r="4" fill="#ff7a2f"/>
+          <circle cx="220" cy="22" r="4" fill="#ff7a2f"/>
+          <circle cx="310" cy="28" r="4" fill="#ff7a2f"/>
+        </svg>
+      </div>
+      <input type="range" id="scrubber" min="0" max="60" value="12" style="margin-top:8px" />
+    </div>
+  </section>
+</div>
+
+<!-- Menu Modal -->
+<div class="modal-backdrop" id="menuModal">
+  <div class="modal">
+    <h3>Forge 3D · Menú</h3>
+    <button class="menu-item"><span>+ Nuevo proyecto / Inicio</span><span class="pill-soon">Galería</span></button>
+    <button class="menu-item"><span>Importar GLB / FBX</span><span class="pill-soon">Escena</span></button>
+    <button class="menu-item"><span>Exportar video · Movie Maker</span><span class="pill-soon">Fase 4</span></button>
+    <button class="menu-item"><span>Renderer: Godot Mobile</span><span class="pill-soon">Activo</span></button>
+    <button class="menu-item" style="opacity:.7"><span>Renderer secundario: Google Filament</span><span class="pill-soon">Fase 5</span></button>
+    <button class="kf-btn" style="width:100%" id="closeMenu">Cerrar</button>
+  </div>
+</div>
+
+<script>
+  let mode = 'Pose', tool = 'Rotar', playing = false, timer = null, frame = 12;
+  const badge = document.getElementById('statusBadge');
+  const rig = document.getElementById('rig');
+  const frameNum = document.getElementById('frameNum');
+  const scrubber = document.getElementById('scrubber');
+  const playhead = document.getElementById('playhead');
+
+  function updateBadge() {
+    badge.textContent = `Modo: ${mode} · Gizmo: ${tool} · Renderer: Godot Mobile`;
+  }
+  function setFrame(f) {
+    frame = Math.max(0, Math.min(60, Number(f)));
+    frameNum.textContent = frame;
+    scrubber.value = frame;
+    playhead.style.left = `calc(86px + ${(frame / 60) * 72}%)`;
+    rig.style.transform = `rotate(${Math.sin(frame * 0.18) * 6}deg) scale(${document.getElementById('scaleR').value / 100})`;
+  }
+  document.querySelectorAll('#modes .mode-btn').forEach(b => b.onclick = () => {
+    document.querySelectorAll('#modes .mode-btn').forEach(x => x.classList.remove('active'));
+    b.classList.add('active'); mode = b.dataset.mode; updateBadge();
+  });
+  document.querySelectorAll('#gizmos .gizmo-btn[data-tool]').forEach(b => b.onclick = () => {
+    document.querySelectorAll('#gizmos .gizmo-btn[data-tool]').forEach(x => x.classList.remove('active'));
+    b.classList.add('active'); tool = b.dataset.tool; updateBadge();
+  });
+  document.getElementById('spaceBtn').onclick = () => {
+    const l = document.getElementById('spaceLabel');
+    l.textContent = l.textContent === 'Local' ? 'Global' : 'Local';
+  };
+  document.getElementById('snapBtn').onclick = e => e.currentTarget.classList.toggle('active');
+  document.getElementById('projBtn').onclick = e => e.currentTarget.textContent = e.currentTarget.textContent === 'Persp' ? 'Orto' : 'Persp';
+  const shades = ['Material', 'Solid', 'Wire']; let si = 0;
+  document.getElementById('shadeBtn').onclick = e => e.currentTarget.textContent = shades[++si % shades.length];
+
+  const drawer = document.getElementById('drawer');
+  document.getElementById('drawerBtn').onclick = e => {
+    drawer.classList.toggle('open'); e.currentTarget.classList.toggle('accent');
+  };
+  document.getElementById('advBtn').onclick = e => {
+    document.getElementById('advBar').classList.toggle('open'); e.currentTarget.classList.toggle('accent');
+  };
+  document.querySelectorAll('.drawer-tabs .tab-btn').forEach(b => b.onclick = () => {
+    document.querySelectorAll('.drawer-tabs .tab-btn').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    document.getElementById('tabScene').style.display = b.dataset.tab === 'scene' ? 'block' : 'none';
+    document.getElementById('tabProps').style.display = b.dataset.tab === 'props' ? 'block' : 'none';
+  });
+  document.getElementById('rotY').oninput = e => {
+    document.getElementById('valY').textContent = e.target.value + '°';
+    rig.style.transform = `rotate(${e.target.value}deg) scale(${document.getElementById('scaleR').value / 100})`;
+  };
+  document.getElementById('scaleR').oninput = e => {
+    document.getElementById('valS').textContent = (e.target.value / 100).toFixed(2);
+    rig.style.transform = `rotate(${document.getElementById('rotY').value}deg) scale(${e.target.value / 100})`;
+  };
+  document.getElementById('expandBtn').onclick = e => {
+    const tl = document.getElementById('timeline');
+    tl.classList.toggle('expanded');
+    e.currentTarget.textContent = tl.classList.contains('expanded') ? '⌄' : '⌃';
+  };
+  document.getElementById('dopeTab').onclick = () => {
+    document.getElementById('dopeTab').classList.add('active');
+    document.getElementById('curveTab').classList.remove('active');
+    document.getElementById('tracksBox').classList.remove('hide');
+    document.getElementById('curveBox').classList.remove('show');
+  };
+  document.getElementById('curveTab').onclick = () => {
+    document.getElementById('curveTab').classList.add('active');
+    document.getElementById('dopeTab').classList.remove('active');
+    document.getElementById('tracksBox').classList.add('hide');
+    document.getElementById('curveBox').classList.add('show');
+  };
+  scrubber.oninput = e => setFrame(e.target.value);
+  document.getElementById('playBtn').onclick = e => {
+    playing = !playing;
+    e.currentTarget.textContent = playing ? '❚❚' : '▶';
+    if (playing) timer = setInterval(() => setFrame((frame + 1) % 61), 65);
+    else clearInterval(timer);
+  };
+  document.getElementById('addKfBtn').onclick = () => {
+    const lanes = document.querySelectorAll('.track-lane');
+    if (lanes[1]) {
+      const dot = document.createElement('span');
+      dot.className = 'kf-dot';
+      dot.style.left = `${(frame / 60) * 100}%`;
+      lanes[1].appendChild(dot);
+    }
+    document.getElementById('timeline').classList.add('expanded');
+    document.getElementById('expandBtn').textContent = '⌄';
+  };
+  document.getElementById('menuBtn').onclick = () => document.getElementById('menuModal').classList.add('open');
+  document.getElementById('closeMenu').onclick = () => document.getElementById('menuModal').classList.remove('open');
+</script>
+</body>
+</html>
