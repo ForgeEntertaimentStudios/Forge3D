@@ -39,14 +39,23 @@ Ver perfil inicial en [`build/custom.py`](build/custom.py). *(Los nombres exacto
 
 ## 3. Rediseño mobile-first (aprobado)
 
-- [`DESIGN.md`](DESIGN.md) — Layout principal, tema oscuro, gizmos táctiles (`44–48 dp`), drawer deslizable.
+- [`DESIGN.md`](DESIGN.md) — Layout principal, tema oscuro cian/azul del logo oficial, gizmos táctiles (`44–48 dp`), drawer deslizable.
 - [`TIMELINE.md`](TIMELINE.md) — Timeline profesional estilo Blender/Spine/Procreate Dreams.
-- [`PANELS.md`](PANELS.md) — **Panel de Renderizado**, **Físicas de Telas/Secundarias** y **Panel de Shader/Materiales**.
+- [`PANELS.md`](PANELS.md) — **Panel de Renderizado**, **Físicas de Telas (`Modo Tela`)** y **Panel de Shader/Materiales**.
 - [`docs/ui-mockup.html`](docs/ui-mockup.html) — Prototipo general de la app.
+
+### Funciones esenciales incluidas en el núcleo
+1. **Autosave + recuperación de sesión** (protección ante cierres por RAM/batería en Android).
+2. **Importador limpio GLB / FBX** con escala y orientación automática.
+3. **Biblioteca rápida de poses** (guardar/pegar pose, *Mirror* izq ↔ der y `Reset Pose`).
 
 ## 4. Roadmap por fases
 
-1. **Fase 1 — Marco y limpieza:** base `4.7.2-stable`, eliminar todo lo de ejecutar juegos, tema oscuro Forge 3D y barra superior propia.
+1. **Fase 1 — Marco y limpieza (en curso):**
+   - [x] Perfil SCons verificado contra `godotengine/godot@4.7.2-stable` ([`build/custom.py`](build/custom.py)).
+   - [x] Patcher de rebranding (`com.forge3d.editor`, `Forge 3D`) y ocultado de botón *Add Node* ([`scripts/apply_phase1.py`](scripts/apply_phase1.py)).
+   - [x] Workflow de GitHub Actions Android `arm64` ([`.github/workflows/build-android.yml`](.github/workflows/build-android.yml)).
+   - [ ] Agregar archivo `assets/forge3d_logo.png` al repo y ejecutar el primer build APK.
 2. **Fase 2 — Controles táctiles y Timeline:** gizmos flotantes + Timeline/Dope Sheet/Curvas.
 3. **Fase 3 — Paneles de estudio:** Outliner/Inspector esencial, **Físicas de Telas**, **Panel de Shader** y pantalla de proyectos.
 4. **Fase 4 — Panel de Renderizado & Movie Maker:** render/export de video y presets.

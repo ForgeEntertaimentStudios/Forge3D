@@ -1,0 +1,79 @@
+name: Build Forge 3D Android (Phase 1)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "build/custom.py"
+      - "scripts/**"
+      - "assets/**"
+      - ".github/workflows/build-android.yml"
+
+permissions:
+  contents: read
+
+env:
+  GODOT_TAG: "4.7.2-stable"
+
+jobs:
+  build-android-editor:
+    name: Android arm64 Editor APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout Forge3D
+        uses: actions/checkout@v4
+        with:
+          path: forge3d
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install SCons
+        run: python -m pip install --upgrade pip scons
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Android SDK/NDK
+        uses: android-actions/setup-android@v3
+
+      - name: Clone Godot ${{ env.GODOT_TAG }}
+        run: |
+          git clone --depth 1 --branch "${{ env.GODOT_TAG }}" https://github.com/godotengine/godot.git godot
+
+      - name: Apply Forge 3D Phase 1 patches
+        run: |
+          python3 forge3d/scripts/apply_phase1.py godot
+          cp forge3d/build/custom.py godot/custom.py
+
+      - name: Download Swappy for Android
+        working-directory: godot
+        run: python3 ./misc/scripts/install_swappy_android.py
+
+      - name: Build native Android arm64 editor library (SCons)
+        working-directory: godot
+        run: |
+          scons -j$(nproc) \
+            platform=android \
+            arch=arm64 \
+            target=editor \
+            generate_android_binaries=yes
+
+      - name: Verify generated APK
+        working-directory: godot
+        run: ls -lh bin/
+
+      - name: Upload Forge 3D APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: forge3d-android-arm64-editor
+          path: godot/bin/*.apk
+          retention-days: 14

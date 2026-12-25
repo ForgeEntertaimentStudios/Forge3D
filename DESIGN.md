@@ -16,14 +16,14 @@ Estudio de **animación 3D mobile-first** basado en **Godot 4.7.2-stable**.
 
 | Token | Valor | Uso |
 |---|---|---|
-| `--bg-root` | `#0F1115` | Fondo principal / viewport |
-| `--bg-surface` | `#171A21` | Barras, drawers, timeline |
-| `--bg-elevated` | `#202530` | Botones, tarjetas, inputs |
-| `--border` | `#2B3240` | Divisores sutiles |
-| `--text-primary` | `#F2F4F8` | Texto principal |
-| `--text-muted` | `#8B95A7` | Etiquetas secundarias |
-| `--accent` | `#FF7A2F` | Acción primaria, playhead, selección |
-| `--accent-soft` | `rgba(255, 122, 47, 0.16)` | Fondo de estados activos |
+| `--bg-root` | `#0B1016` | Fondo principal / viewport (igual al logo) |
+| `--bg-surface` | `#121A24` | Barras, drawers, timeline |
+| `--bg-elevated` | `#192431` | Botones, tarjetas, inputs |
+| `--border` | `#243447` | Divisores sutiles |
+| `--text-primary` | `#F2F6FA` | Texto principal |
+| `--text-muted` | `#8BA0B8` | Etiquetas secundarias |
+| `--accent` | `#19D3F3` | Cian eléctrico del logo Forge 3D (playhead, selección, acción primaria) |
+| `--accent-soft` | `rgba(25, 211, 243, 0.16)` | Fondo de estados activos |
 | `--axis-x` / `--axis-y` / `--axis-z` | `#FF5A5F` / `#52D273` / `#4D9EFF` | Gizmos y ejes XYZ |
 | `--radius` | `12px` | Paneles y tarjetas |
 | `--radius-sm` | `8px` | Botones compactos |
