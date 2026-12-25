@@ -4,8 +4,9 @@ Forge 3D — Phase 1 patcher for Godot Engine 4.8-stable (Android arm64).
 
 Idempotent script run in CI after cloning godotengine/godot@4.8-stable:
 1. Rebrands Android package ID (`com.forge3d.editor`) and app display name (`Forge 3D`).
-2. Uses `assets/forge3d_wordmark_preview.png` as the loading screen (boot splash), if present.
-3. Hides game-execution / clutter UI hooks safely (without deleting Godot's internal node system).
+2. Uses `assets/Forge3D logo.png` as the app icon, if present.
+3. Uses `assets/forge3d_wordmark_preview.png` as the loading screen (boot splash), if present.
+4. Hides game-execution / clutter UI hooks safely (without deleting Godot's internal node system).
 """
 
 from pathlib import Path
@@ -42,6 +43,25 @@ def patch_android_branding(godot_dir: Path) -> None:
         'editorAppName: "Forge 3D"',
         "Android app name",
     )
+
+
+def patch_app_icon(godot_dir: Path, repo_dir: Path) -> None:
+    logo = repo_dir / "assets/Forge3D logo.png"
+    main_dir = godot_dir / "platform/android/java/editor/src/main"
+    manifest = main_dir / "AndroidManifest.xml"
+    if not logo.exists():
+        print(f"[skip] {logo.name} not found (add it to apply the app icon)")
+        return
+    text = manifest.read_text(encoding="utf-8")
+    if "@mipmap/themed_icon" not in text:
+        print("[warn] App icon: pattern not found in AndroidManifest.xml")
+        return
+    # Android resource names: lowercase, no spaces. nodpi avoids density upscaling.
+    dst_dir = main_dir / "res/drawable-nodpi"
+    dst_dir.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(logo, dst_dir / "forge3d_icon.png")
+    manifest.write_text(text.replace("@mipmap/themed_icon", "@drawable/forge3d_icon"), encoding="utf-8")
+    print("[done] Replaced app icon with the Forge 3D logo")
 
 
 def patch_boot_splash(godot_dir: Path, repo_dir: Path) -> None:
@@ -92,6 +112,7 @@ def main() -> int:
     repo_dir = Path(__file__).resolve().parent.parent
     print(f"Applying Forge 3D Phase 1 patches to: {godot_dir}")
     patch_android_branding(godot_dir)
+    patch_app_icon(godot_dir, repo_dir)
     patch_boot_splash(godot_dir, repo_dir)
     patch_phase1_ui(godot_dir)
     print("Forge 3D Phase 1 patch complete.")
