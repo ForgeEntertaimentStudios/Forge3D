@@ -8,6 +8,7 @@ Idempotent script run in CI after cloning godotengine/godot@4.8-stable:
 3. Uses `assets/forge3d_wordmark_preview.png` as the loading screen (boot splash), if present.
 4. Hides game-execution / clutter UI hooks safely (without deleting Godot's internal node system).
 5. Touch camera: 1 finger orbits, pinch zooms, "Pan" button switches the finger to pan.
+   A drag that starts on a gizmo never moves the camera.
 """
 
 from pathlib import Path
@@ -80,6 +81,7 @@ def patch_boot_splash(godot_dir: Path, repo_dir: Path) -> None:
 CAMERA_HELPERS = """// Forge 3D touch camera.
 static bool forge_pan_mode = false;
 static bool forge_dragging = false;
+static bool forge_on_gizmo = false;
 static Point2 forge_press_pos;
 static void forge_set_pan_mode(bool p_enabled) {
 	forge_pan_mode = p_enabled;
@@ -97,10 +99,12 @@ CAMERA_INPUT = """
 	if (forge_mb.is_valid() && forge_mb->get_button_index() == MouseButton::LEFT && forge_mb->is_pressed()) {
 		forge_press_pos = forge_mb->get_position();
 		forge_dragging = false;
+		// Remember if the finger landed on the move/rotate/scale gizmo.
+		forge_on_gizmo = get_selected_count() > 0 && _transform_gizmo_select(forge_press_pos, true);
 	}
 	Ref<InputEventMouseMotion> forge_mm = p_event;
-	// _edit.mode is set while a transform gizmo is being dragged: leave that to Godot.
-	if (forge_mm.is_valid() && forge_mm->get_button_mask().has_flag(MouseButtonMask::LEFT) && _edit.mode == TRANSFORM_NONE) {
+	// Never move the camera while a gizmo or a gizmo handle is being dragged.
+	if (forge_mm.is_valid() && forge_mm->get_button_mask().has_flag(MouseButtonMask::LEFT) && !forge_on_gizmo && !previewing && _edit.mode == TRANSFORM_NONE && _edit.gizmo.is_null()) {
 		if (!forge_dragging && forge_mm->get_position().distance_to(forge_press_pos) > 12 * EDSCALE) {
 			forge_dragging = true;
 		}
