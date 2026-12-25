@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """
-Forge 3D — Phase 1 patcher for Godot Engine 4.7.2-stable (Android arm64).
+Forge 3D — Phase 1 patcher for Godot Engine 4.8-stable (Android arm64).
 
-Idempotent script run in CI after cloning godotengine/godot@4.7.2-stable:
+Idempotent script run in CI after cloning godotengine/godot@4.8-stable:
 1. Rebrands Android package ID (`com.forge3d.editor`) and app display name (`Forge 3D`).
-2. Installs Forge 3D logo if `assets/forge3d_logo.png` is present.
+2. Uses `assets/forge3d_logo.png` as the loading screen (boot splash), if present.
 3. Hides game-execution / clutter UI hooks safely (without deleting Godot's internal node system).
 """
 
@@ -28,7 +28,7 @@ def replace_once(path: Path, old: str, new: str, label: str) -> None:
     print(f"[done] {label}")
 
 
-def patch_android_branding(godot_dir: Path, repo_dir: Path) -> None:
+def patch_android_branding(godot_dir: Path) -> None:
     editor_gradle = godot_dir / "platform/android/java/editor/build.gradle"
     replace_once(
         editor_gradle,
@@ -36,28 +36,24 @@ def patch_android_branding(godot_dir: Path, repo_dir: Path) -> None:
         'applicationId "com.forge3d.editor"',
         "Android applicationId",
     )
+    replace_once(
+        editor_gradle,
+        'editorAppName: "Godot Engine 4"',
+        'editorAppName: "Forge 3D"',
+        "Android app name",
+    )
 
-    # Update app name in editor Android values if present
-    for rel in [
-        "platform/android/java/editor/src/main/res/values/strings.xml",
-        "platform/android/java/editor/src/main/res/values/app_name.xml",
-    ]:
-        p = godot_dir / rel
-        if p.exists():
-            txt = p.read_text(encoding="utf-8")
-            if "Godot Editor" in txt:
-                p.write_text(txt.replace("Godot Editor", "Forge 3D"), encoding="utf-8")
-                print(f"[done] Renamed 'Godot Editor' -> 'Forge 3D' in {rel}")
 
-    # Copy Forge 3D logo if available
-    logo_src = repo_dir / "assets/forge3d_logo.png"
-    if logo_src.exists():
-        dst_dir = godot_dir / "platform/android/java/editor/src/main/res/drawable"
-        dst_dir.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(logo_src, dst_dir / "forge3d_logo.png")
-        print("[done] Copied assets/forge3d_logo.png")
-    else:
+def patch_boot_splash(godot_dir: Path, repo_dir: Path) -> None:
+    logo = repo_dir / "assets/forge3d_logo.png"
+    splash = godot_dir / "main/splash.png"
+    if not logo.exists():
         print("[skip] assets/forge3d_logo.png not found yet (add it to apply logo)")
+        return
+    if not splash.exists():
+        sys.exit(f"[error] Boot splash not found: {splash}")
+    shutil.copy2(logo, splash)
+    print("[done] Replaced boot splash with the Forge 3D logo")
 
 
 def patch_phase1_ui(godot_dir: Path) -> None:
@@ -95,7 +91,8 @@ def main() -> int:
     godot_dir = Path(sys.argv[1]).resolve()
     repo_dir = Path(__file__).resolve().parent.parent
     print(f"Applying Forge 3D Phase 1 patches to: {godot_dir}")
-    patch_android_branding(godot_dir, repo_dir)
+    patch_android_branding(godot_dir)
+    patch_boot_splash(godot_dir, repo_dir)
     patch_phase1_ui(godot_dir)
     print("Forge 3D Phase 1 patch complete.")
     return 0
