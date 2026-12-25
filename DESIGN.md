@@ -37,8 +37,13 @@ Estudio de **animación 3D mobile-first** basado en **Godot 4.7.2-stable**.
 - **Centro:** Selector de modo (`Objeto` · `Pose` · `Cámara` · `Render`).
 - **Derecha:** Botón **Panel** (abre/cierra el drawer derecho) y toggle **Avanzado**.
 
-### 2. Viewport 3D
-- Gestos: **1 dedo** orbitar, **2 dedos** pan/zoom, **tap** seleccionar hueso u objeto.
+### 2. Viewport 3D (Cámara orbital táctil — sin joysticks)
+- **Se eliminan los joysticks virtuales** de la pantalla.
+- Cámara **orbital** pura por gestos:
+  - **1 dedo:** orbitar alrededor del objeto/pivote.
+  - **2 dedos:** *pan* (mover) y *pinch* (zoom).
+  - **Tap:** seleccionar objeto o hueso.
+  - **Doble tap / gizmo de ejes (`X/Y/Z`):** enfocar o alinear vista rápida.
 - Arriba a la derecha: indicador minimalista de ejes (`X/Y/Z`), toggle `Persp/Orto`, selector de *shading* (`Solid`, `Material`, `Wire`).
 
 ### 3. Barra flotante izquierda (gizmos táctiles)
@@ -58,7 +63,7 @@ Botones apilados de `44–48 dp`:
 
 ### 5. Drawer lateral derecho deslizable (280 dp)
 Solo **2 pestañas**:
-- **Escena (Outliner):** árbol limpio de modelos, huesos (`Skeleton3D`), cámaras y luces; toggle de visibilidad.
+- **Escena (Outliner):** árbol limpio de modelos, huesos (`Skeleton3D`), cámaras y luces; toggle de visibilidad. **Se quita la UI/botón de "Agregar Nodo" de Godot** para mantenerlo limpio (sin borrar el sistema de nodos interno, que sigue vivo por debajo).
 - **Propiedades (Inspector esencial):**
   - `Transform` (Posición, Rotación, Escala con sliders arrastrables)
   - `Skeleton3D` (pose, reset)

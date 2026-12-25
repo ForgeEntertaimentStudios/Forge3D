@@ -31,6 +31,8 @@ Ver perfil inicial en [`build/custom.py`](build/custom.py). *(Los nombres exacto
 
 ## 2. Qué ocultar por mientras (sin borrar)
 
+- **Botón/diálogo de "Agregar Nodo" de Godot:** oculto/quitado de la UI principal para que el Outliner quede limpio, **sin borrar los nodos internos de Godot** (siguen existiendo por debajo y para el modo avanzado si hace falta).
+- **Joysticks virtuales del editor Android:** eliminados de la interfaz y reemplazados por **cámara orbital táctil** (1 dedo orbita, 2 dedos pan/zoom, tap selecciona).
 - **Workspace 2D:** oculto por defecto mientras completamos la base 3D; se reactiva después para animación 2D.
 - **Script / Nodos avanzados de Shader:** accesibles solo desde el toggle **Modo Avanzado**.
 - **Configuración avanzada de Godot:** oculta tras el modo avanzado.
