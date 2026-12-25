@@ -4,7 +4,7 @@ Forge 3D — Phase 1 patcher for Godot Engine 4.8-stable (Android arm64).
 
 Idempotent script run in CI after cloning godotengine/godot@4.8-stable:
 1. Rebrands Android package ID (`com.forge3d.editor`) and app display name (`Forge 3D`).
-2. Uses `assets/forge3d_logo.png` as the loading screen (boot splash), if present.
+2. Uses `assets/forge3d_wordmark_preview.png` as the loading screen (boot splash), if present.
 3. Hides game-execution / clutter UI hooks safely (without deleting Godot's internal node system).
 """
 
@@ -45,10 +45,10 @@ def patch_android_branding(godot_dir: Path) -> None:
 
 
 def patch_boot_splash(godot_dir: Path, repo_dir: Path) -> None:
-    logo = repo_dir / "assets/forge3d_logo.png"
+    logo = repo_dir / "assets/forge3d_wordmark_preview.png"
     splash = godot_dir / "main/splash.png"
     if not logo.exists():
-        print("[skip] assets/forge3d_logo.png not found yet (add it to apply logo)")
+        print(f"[skip] {logo.name} not found (add it to apply logo)")
         return
     if not splash.exists():
         sys.exit(f"[error] Boot splash not found: {splash}")
