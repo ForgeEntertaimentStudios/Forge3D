@@ -24,7 +24,7 @@ jobs:
 
     steps:
       - name: Checkout Forge3D
-        uses: actions/checkout@v4
+        uses: actions/checkout@v3
         with:
           path: forge3d
 
