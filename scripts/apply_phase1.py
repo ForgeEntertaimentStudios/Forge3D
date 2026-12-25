@@ -7,6 +7,7 @@ Idempotent script run in CI after cloning godotengine/godot@4.8-stable:
 2. Uses `assets/Forge3D logo.png` as the app icon, if present.
 3. Uses `assets/forge3d_wordmark_preview.png` as the loading screen (boot splash), if present.
 4. Hides game-execution / clutter UI hooks safely (without deleting Godot's internal node system).
+5. Touch camera: 1 finger orbits, pinch zooms, "Pan" button switches the finger to pan.
 """
 
 from pathlib import Path
@@ -76,9 +77,84 @@ def patch_boot_splash(godot_dir: Path, repo_dir: Path) -> None:
     print("[done] Replaced boot splash with the Forge 3D logo")
 
 
+CAMERA_HELPERS = """// Forge 3D touch camera.
+static bool forge_pan_mode = false;
+static bool forge_dragging = false;
+static Point2 forge_press_pos;
+static void forge_set_pan_mode(bool p_enabled) {
+	forge_pan_mode = p_enabled;
+}
+
+"""
+
+CAMERA_INPUT = """
+	// Forge 3D: two-finger drag does nothing (two fingers are only for pinch zoom).
+	Ref<InputEventPanGesture> forge_gesture = p_event;
+	if (forge_gesture.is_valid()) {
+		return;
+	}
+	Ref<InputEventMouseButton> forge_mb = p_event;
+	if (forge_mb.is_valid() && forge_mb->get_button_index() == MouseButton::LEFT && forge_mb->is_pressed()) {
+		forge_press_pos = forge_mb->get_position();
+		forge_dragging = false;
+	}
+	Ref<InputEventMouseMotion> forge_mm = p_event;
+	// _edit.mode is set while a transform gizmo is being dragged: leave that to Godot.
+	if (forge_mm.is_valid() && forge_mm->get_button_mask().has_flag(MouseButtonMask::LEFT) && _edit.mode == TRANSFORM_NONE) {
+		if (!forge_dragging && forge_mm->get_position().distance_to(forge_press_pos) > 12 * EDSCALE) {
+			forge_dragging = true;
+		}
+		if (forge_dragging) {
+			// A drag is camera movement, not a selection.
+			clicked = ObjectID();
+			selection_in_progress = false;
+			view_3d_controller->cursor.region_select = false;
+			if (forge_pan_mode) {
+				view_3d_controller->cursor_pan(forge_mm, forge_mm->get_relative());
+			} else {
+				view_3d_controller->cursor_orbit(forge_mm, forge_mm->get_relative());
+			}
+			surface->queue_redraw();
+			return;
+		}
+	}
+"""
+
+CAMERA_BUTTON = """
+	Button *forge_pan_button = memnew(Button);
+	forge_pan_button->set_text("Pan");
+	forge_pan_button->set_toggle_mode(true);
+	forge_pan_button->set_focus_mode(FOCUS_NONE);
+	forge_pan_button->set_custom_minimum_size(Size2(56, 48) * EDSCALE);
+	forge_pan_button->connect("toggled", callable_mp_static(&forge_set_pan_mode));
+	surface->add_child(forge_pan_button);
+	forge_pan_button->set_anchors_and_offsets_preset(PRESET_CENTER_LEFT, PRESET_MODE_MINSIZE, 8 * EDSCALE);
+"""
+
+
+def patch_touch_camera(godot_dir: Path) -> None:
+    path = godot_dir / "editor/scene/3d/node_3d_editor_viewport.cpp"
+    text = path.read_text(encoding="utf-8")
+    if "forge_pan_mode" in text:
+        print("[ok]   Touch camera: already applied")
+        return
+    first_method = "void Node3DEditorViewport::"
+    sinput = "void Node3DEditorViewport::_sinput(const Ref<InputEvent> &p_event) {\n"
+    surface = "surface = memnew(Control);\n"
+    for anchor in (first_method, sinput, surface):
+        if anchor not in text:
+            # Fail now instead of after a long compile with a missing feature.
+            sys.exit(f"[error] Touch camera: anchor not found: {anchor!r}")
+    text = text.replace(sinput, sinput + CAMERA_INPUT, 1)
+    text = text.replace(surface, surface + CAMERA_BUTTON, 1)
+    text = text.replace(first_method, CAMERA_HELPERS + first_method, 1)
+    path.write_text(text, encoding="utf-8")
+    print("[done] Touch camera (orbit, pan button)")
+
+
 def patch_phase1_ui(godot_dir: Path) -> None:
     # Remove/hide game play bar visibility by default in editor_node.cpp if exact anchor exists.
-    # Full Phase 1/2 custom top bar + orbital camera + Mode Tela come in dedicated patches/.
+    # Full Phase 1/2 custom top bar + Mode Tela come in dedicated patches/.
     scene_tree_dock = godot_dir / "editor/scene/scene_tree_dock.cpp"
     if scene_tree_dock.exists():
         txt = scene_tree_dock.read_text(encoding="utf-8")
@@ -114,6 +190,7 @@ def main() -> int:
     patch_android_branding(godot_dir)
     patch_app_icon(godot_dir, repo_dir)
     patch_boot_splash(godot_dir, repo_dir)
+    patch_touch_camera(godot_dir)
     patch_phase1_ui(godot_dir)
     print("Forge 3D Phase 1 patch complete.")
     return 0
