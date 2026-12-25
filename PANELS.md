@@ -27,12 +27,16 @@ Reemplaza los menús dispersos de Godot por una sola pantalla clara de salida y 
 
 ---
 
-## 2. Panel de Físicas de Telas y Movimiento Secundario
+## 2. Físicas de Telas (`Modo Tela` en cualquier malla/plano)
 
-Enfocado en **animación** (capas, faldas, pelo, cintas, cuerdas), no en físicas de videojuegos.
+**No es una opción de renderizado**: es un **modo/modificador de física directo sobre la malla** (como en Blender).
 
-- **Tipo de simulación:** `Tela (Cloth)` · `Cabello / Cadenas` · `Soft Body` · `Desactivado`.
-- **Presets de tela de un toque:** `Seda` · `Algodón` · `Cuero` · `Capa pesada` · `Bandera`.
+**Flujo simple en 3 pasos:**
+1. Agarras un **plano o malla** y lo modelas como ropa, capa, falda o bandera.
+2. En el objeto activas el toggle **`Modo Tela`**.
+3. Opcionalmente fijas (`Pin`) los vértices que van sujetos al cuerpo/hueso y listo: **reacciona con física real** (gravedad, viento, colisiones) al animar.
+
+- **Presets rápidos de un toque:** `Seda` · `Algodón` · `Cuero` · `Capa pesada` · `Bandera`.
 - **Sliders táctiles principales:**
   - **Gravedad** (`0.0` – `2.0x`)
   - **Rigidez (Stiffness)** — qué tanto conserva su forma
@@ -42,9 +46,9 @@ Enfocado en **animación** (capas, faldas, pelo, cintas, cuerdas), no en física
 - **Colisiones y anclajes:**
   - Lista simple de huesos/colisionadores (`Torso`, `Hombros`, `Muslos`) con slider de margen.
   - Botón **`Fijar vértices (Pin)`** para marcar qué parte va sujeta al personaje.
-- **Herramienta clave para animadores:**
-  - **`Simular en vivo`** (preview en viewport).
-  - **`Bake a Keyframes`** (convierte la simulación a keyframes en la Timeline para renderizar exacto y poder editarla).
+- **Acciones:**
+  - **`Simular en vivo`** en el viewport.
+  - **`Bake a Keyframes`** (opcional, para guardar la simulación exacta en la Timeline).
   - **`Resetear simulación`**.
 
 ---
