@@ -6,7 +6,7 @@ platform = "android"
 arch = "arm64"
 target = "editor"
 
-# Módulos de videojuegos desactivados (no necesarios para animación 3D)
+# Módulos exclusivos de videojuegos desactivados
 module_enet_enabled = "no"
 module_multiplayer_enabled = "no"
 module_websocket_enabled = "no"
@@ -16,5 +16,7 @@ module_openxr_enabled = "no"
 module_webxr_enabled = "no"
 module_navigation_2d_enabled = "no"
 module_navigation_3d_enabled = "no"
-module_godot_physics_2d_enabled = "no"
 module_mono_enabled = "no"
+
+# Se mantiene soporte base 2D para la futura fase de Animación 2D
+# (la UI se enfoca primero en 3D y oculta el workspace 2D por defecto).

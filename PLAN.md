@@ -1,24 +1,18 @@
 # Plan de la nueva base — Forge 3D
 
+**Repositorio:** `ForgeEntertaimentStudios/Forge3D`  
 **Base:** Godot Engine `4.7.2-stable` (MIT)  
-**Objetivo:** Estudio de animación 3D **mobile-first** para Android `arm64`.
+**Objetivo:** Estudio de **animación 3D y 2D mobile-first** para Android `arm64`, enfocado en **3D primero**.
 
 ## Principio de diseño
 
-No borrar código interno de Godot que sostenga el motor (`core/`, `scene/`, `servers/`, `editor/`).  
-En su lugar:
-
-1. **Desactivar en compilación (SCons)** los módulos de videojuegos que no se necesitan para animación 3D.
-2. **Ocultar en la interfaz** los paneles y modos avanzados, dejándolos compilados por si se necesitan después o en un modo avanzado.
+- **Eliminar / desactivar todo lo de ejecutar y exportar videojuegos** (`Play`/`Debug` de juego, plantillas de juegos, multijugador, XR, navegación, C#).
+- **Conservar soporte de animación 3D y 2D** (el modo **2D** queda oculto/en pausa por mientras, porque **3D es la prioridad inicial**).
+- No borrar código interno de Godot que sostenga el motor (`core/`, `scene/`, `servers/`, `editor/`): desactivar módulos de juegos con SCons y ocultar UI innecesaria.
 
 ---
 
 ## 1. Qué desactivar / eliminar
-
-### Repositorio GitHub
-- [x] Reiniciar `main` sin el código viejo.
-- [x] Eliminar ramas anteriores (`build-logs`, `github-initial`, `quitar-modulos`, `v0.3.0`, `v0.3.1-timeline`, `v0.4.0-touch`).
-- [ ] Decidir qué hacer con las releases anteriores (`v0.1.0` a `v0.4.0-touch`).
 
 ### Módulos de Godot a desactivar con flags de SCons (`module_*_enabled=no`)
 Ver perfil inicial en [`build/custom.py`](build/custom.py). *(Los nombres exactos de flags se validarán contra el árbol de `4.7.2-stable` en el primer build.)*
@@ -27,32 +21,32 @@ Ver perfil inicial en [`build/custom.py`](build/custom.py). *(Los nombres exacto
 - **VR / XR:** `openxr`, `webxr`
 - **Navegación e IA de juegos:** `navigation_2d`, `navigation_3d`
 - **Scripting extra:** `mono` (C#)
-- **2D / juegos:** `godot_physics_2d`, `tile_map` y utilidades puramente 2D que no sean requeridas por el editor
 
-## 2. Qué ocultar por mientras (en la UI)
+*(Se conserva lo necesario para animación **2D** futura, pero el foco activo y por defecto es **3D**.)*
 
-Mantener compilado por debajo, pero oculto por defecto al abrir Forge 3D:
+### Qué se elimina de la experiencia de usuario (todo lo de juegos)
+- Botones y flujos de **ejecutar juego** (`Play`, `Run Scene`, `Pause Game`, `Remote Debug`).
+- **Exportador de videojuegos** (APK/EXE/Web de juegos) — reemplazado por **Movie Maker / Exportar Video e Imagen**.
+- **AssetLib** de juegos y paneles de **Debugger / Profiler de juegos**.
 
-- **Workspaces/pestañas:** `2D`, `Script`, `AssetLib` y botones de ejecutar juego (`Play` / `Debug`).
-- **Docks y paneles:** `Signals`, `Groups`, `Debugger`, `Profiler`, `Shader Editor`, `Output` completo.
-- **Inspector:** ocultar propiedades de colisiones, navegación, redes y audio de juego.
-- **Menús de motor de juegos:** `Project Settings` completo y exportador de videojuegos.
+## 2. Qué ocultar por mientras (sin borrar)
+
+- **Workspace 2D:** oculto por defecto mientras completamos la base 3D; se reactiva después para animación 2D.
+- **Script / Nodos avanzados de Shader:** accesibles solo desde el toggle **Modo Avanzado**.
+- **Configuración avanzada de Godot:** oculta tras el modo avanzado.
 
 ## 3. Rediseño mobile-first (aprobado)
 
-Especificación detallada en [`DESIGN.md`](DESIGN.md) y prototipo interactivo en [`docs/ui-mockup.html`](docs/ui-mockup.html).
-
-- **Barra superior compacta:** menú (Guardar / Importar / Exportar / Movie Maker), `Undo`/`Redo`, selector de modo (`Objeto`, `Pose`, `Cámara`, `Render`) y toggle de modo avanzado.
-- **Viewport 3D protagonista (65–75%):** controles táctiles, gizmo de ejes minimalista, perspectiva/ortográfica y modo shading.
-- **Barra flotante izquierda (gizmos táctiles 44–48 dp):** `Mover`, `Rotar`, `Escalar`, `Local/Global`, `Snap`.
-- **Timeline / Dope Sheet colapsable abajo:** barra compacta (`Play/Pause`, frame actual, `+ Keyframe`, expandir) y modo expandido (pistas, *scrubbing*, interpolación, pestaña **Curvas**).
-- **Drawer lateral derecho deslizable:** 2 pestañas (`Escena` / Outliner y `Propiedades` / Inspector esencial: `Transform`, `Skeleton3D`, `Animation`, `Material`).
-- **Pantalla de inicio tipo app creativa:** galería de proyectos recientes con miniaturas, `+ Nuevo proyecto` e `Importar GLB/FBX`.
+- [`DESIGN.md`](DESIGN.md) — Layout principal, tema oscuro, gizmos táctiles (`44–48 dp`), drawer deslizable.
+- [`TIMELINE.md`](TIMELINE.md) — Timeline profesional estilo Blender/Spine/Procreate Dreams.
+- [`PANELS.md`](PANELS.md) — **Panel de Renderizado**, **Físicas de Telas/Secundarias** y **Panel de Shader/Materiales**.
+- [`docs/ui-mockup.html`](docs/ui-mockup.html) — Prototipo general de la app.
 
 ## 4. Roadmap por fases
 
-1. **Fase 1 — Marco y limpieza visual:** ocultar `2D`, `Script`, `AssetLib` y controles de juego; tema oscuro Forge 3D y barra superior propia.
-2. **Fase 2 — Controles táctiles y Timeline:** barra flotante de gizmos + Timeline/Dope Sheet/Curvas colapsable con `+ Keyframe`.
-3. **Fase 3 — Drawers e inicio:** Outliner/Inspector simplificados y pantalla de proyectos.
-4. **Fase 4 — Movie Maker:** render/export de video y presets desde la app.
-5. **Fase 5 — Google Filament (renderer secundario):** integración posterior como renderer opcional, después de completar Movie Maker.
+1. **Fase 1 — Marco y limpieza:** base `4.7.2-stable`, eliminar todo lo de ejecutar juegos, tema oscuro Forge 3D y barra superior propia.
+2. **Fase 2 — Controles táctiles y Timeline:** gizmos flotantes + Timeline/Dope Sheet/Curvas.
+3. **Fase 3 — Paneles de estudio:** Outliner/Inspector esencial, **Físicas de Telas**, **Panel de Shader** y pantalla de proyectos.
+4. **Fase 4 — Panel de Renderizado & Movie Maker:** render/export de video y presets.
+5. **Fase 5 — Google Filament (renderer secundario):** integración posterior después de Movie Maker.
+6. **Fase 6 — Modo Animación 2D:** reactivar workspace 2D con la misma filosofía táctil.
