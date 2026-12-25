@@ -1,4 +1,4 @@
-# Forge 3D — Perfil SCons verificado para Godot 4.7.2-stable (Android arm64)
+# Forge 3D — Perfil SCons para Godot 4.8-stable (Android arm64)
 
 platform = "android"
 arch = "arm64"
