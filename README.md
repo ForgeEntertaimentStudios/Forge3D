@@ -9,4 +9,4 @@ Estudio de **animación 3D y 2D mobile-first** (enfocado en **3D primero**, sin 
 - [`TIMELINE.md`](TIMELINE.md) — diseño de la timeline profesional táctil.
 - [`PANELS.md`](PANELS.md) — paneles de **Renderizado**, **Físicas de Telas** y **Shader / Materiales**.
 - [`docs/ui-mockup.html`](docs/ui-mockup.html) — prototipo general de la interfaz.
-- [`build/custom.py`](build/custom.py) — perfil inicial de SCons para Godot `4.7.2-stable`.
+- [`build/custom.py`](build/custom.py) — perfil inicial de SCons para Godot `4.8-stable`.
